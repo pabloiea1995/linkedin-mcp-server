@@ -95,7 +95,9 @@ def register_person_tools(
                 other sections, request heavy sections in a separate call.
 
         Returns:
-            Dict with url, sections (name -> raw text), and optional references and section_errors.
+            Dict with url, sections (name -> raw text), and optional profile_urn,
+            profile_photo_url (top-card photo, a signed media.licdn.com URL that expires),
+            references and section_errors.
             Sections may be absent if extraction yielded no content for that page.
             contact_info is read only from an accepted contact-overlay root. If no such root
             is found, the section is omitted and section_errors explains the failure;

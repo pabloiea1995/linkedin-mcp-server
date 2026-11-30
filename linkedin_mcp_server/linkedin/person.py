@@ -214,7 +214,7 @@ class PersonReader:
         ``extract_page``).
 
         Returns:
-            {url, sections: {name: text}, profile_urn?: str}
+            {url, sections: {name: text}, profile_urn?: str, profile_photo_url?: str}
         """
         requested = requested | {"main_profile"}
         username = normalize_person_identifier(
@@ -225,6 +225,7 @@ class PersonReader:
         references: dict[str, list[Reference]] = {}
         section_errors: dict[str, dict[str, Any]] = {}
         profile_urn: str | None = None
+        profile_photo_url: str | None = None
         rate_limited = False
 
         requested_ordered = [
@@ -305,6 +306,19 @@ class PersonReader:
                         and not rate_limited
                     ):
                         profile_urn = await self._profile_page._extract_profile_urn()
+                    if (
+                        section_name == "main_profile"
+                        and sections.get("main_profile")
+                        and not rate_limited
+                    ):
+                        try:
+                            profile_photo_url = (
+                                await self._profile_page._read_profile_photo_url()
+                            )
+                        except LinkedInOperationError:
+                            raise
+                        except Exception as e:  # the photo is optional
+                            logger.debug("Profile photo not read: %s", e)
                 except LinkedInOperationError:
                     raise
                 except Exception as e:
@@ -337,6 +351,8 @@ class PersonReader:
         }
         if profile_urn:
             result["profile_urn"] = profile_urn
+        if profile_photo_url:
+            result["profile_photo_url"] = profile_photo_url
         if references:
             result["references"] = references
         if section_errors:

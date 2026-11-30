@@ -82,3 +82,16 @@ class TestReadProfileDisplayName:
         mock_page.evaluate = AsyncMock(return_value=None)
 
         assert await _reader(mock_page)._read_profile_display_name() is None
+
+
+class TestReadProfilePhotoUrl:
+    async def test_returns_https_url_from_page(self, mock_page):
+        url = "https://media.licdn.com/dms/image/v2/X/profile-displayphoto-shrink_800_800/0/1"
+        mock_page.evaluate = AsyncMock(return_value=url)
+
+        assert await _reader(mock_page)._read_profile_photo_url() == url
+
+    async def test_returns_none_without_photo(self, mock_page):
+        mock_page.evaluate = AsyncMock(return_value="")
+
+        assert await _reader(mock_page)._read_profile_photo_url() is None

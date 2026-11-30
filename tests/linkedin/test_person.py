@@ -1993,3 +1993,42 @@ class TestSearchPeople:
         assert "geoUrn=%5B%22103644278%22%5D" in result["url"]
         assert "network=%5B%22F%22%5D" in result["url"]
         assert "currentCompany=%5B%221115%22%5D" in result["url"]
+
+
+class TestReadPersonProfilePhoto:
+    async def _read(self, mock_page, photo):
+        reader = _reader(mock_page)
+        with (
+            patch.object(
+                reader._capture,
+                "capture",
+                new_callable=AsyncMock,
+                return_value=extracted("profile text"),
+            ),
+            patch.object(
+                reader._profile_page,
+                "_extract_profile_urn",
+                new_callable=AsyncMock,
+                return_value=None,
+            ),
+            patch.object(
+                reader._profile_page,
+                "_read_profile_photo_url",
+                new_callable=AsyncMock,
+                return_value=photo,
+            ),
+            patch(
+                "linkedin_mcp_server.linkedin.session.asyncio.sleep",
+                new_callable=AsyncMock,
+            ),
+        ):
+            return await reader.read_person("testuser", {"main_profile"})
+
+    async def test_includes_profile_photo_url_when_found(self, mock_page):
+        url = "https://media.licdn.com/dms/image/v2/X/profile-displayphoto-shrink_800_800/0/1?e=1&v=beta&t=x"
+        result = await self._read(mock_page, url)
+        assert result["profile_photo_url"] == url
+
+    async def test_omits_profile_photo_url_when_not_found(self, mock_page):
+        result = await self._read(mock_page, None)
+        assert "profile_photo_url" not in result
