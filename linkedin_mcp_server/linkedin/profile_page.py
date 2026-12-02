@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Awaitable, Callable
 from typing import Protocol
 
 from linkedin_mcp_server.linkedin.session import PageSession
+
+logger = logging.getLogger(__name__)
 
 
 class MessageTarget(Protocol):
@@ -81,25 +84,50 @@ class ProfilePageReader:
         ``main`` and the photos of mutual connections and suggested profiles
         are 100 px thumbnails. The page carries no alt text or heading to tie
         a photo to its owner, so size is the discriminator: the largest
-        ``profile-displayphoto`` asset of at least 200 px in ``main``. A member
-        without a photo shows a placeholder that is not such an asset, so the
-        result is None.
+        profile photo asset of at least 200 px in ``main``. The asset name
+        varies (``profile-displayphoto-shrink_…``, ``-scale_…``, ``-crop_…``
+        and ``profile-framedphoto-…`` for photos with a frame), so any
+        ``profile-*photo-<op>_<size>_`` counts. When no asset name carries a
+        size, the photo drawn at 100 px or more on screen is the owner's: the
+        thumbnails are drawn at 32 px or less. A member without a photo shows
+        a placeholder that is neither, so the result is None; the asset names
+        seen are then logged, to diagnose a format the page has changed to.
         """
-        url = await self._session.run_on_linkedin(
+        found = await self._session.run_on_linkedin(
             """() => {
                 const main = document.querySelector('main');
-                if (!main) return '';
+                if (!main) return {url: '', seen: []};
                 const size = src => {
-                    const match = src.match(/profile-displayphoto-(?:shrink|scale)_(\\d+)_/);
+                    const match = src.match(/profile-[a-z]*photo-[a-z]+_(\\d+)_/);
                     return match ? Number(match[1]) : 0;
                 };
-                const photos = [...main.querySelectorAll('img')]
-                    .map(img => img.currentSrc || img.src || '')
-                    .filter(src => src.startsWith('https://') && size(src) >= 200)
-                    .sort((a, b) => size(b) - size(a));
-                return photos.length ? photos[0] : '';
+                const images = [...main.querySelectorAll('img')]
+                    .map(img => ({
+                        src: img.currentSrc || img.src || '',
+                        width: img.getBoundingClientRect().width || 0,
+                    }))
+                    .filter(image => image.src.startsWith('https://'));
+                const sized = images
+                    .filter(image => size(image.src) >= 200)
+                    .sort((a, b) => size(b.src) - size(a.src));
+                if (sized.length) return {url: sized[0].src, seen: []};
+                const drawn = images
+                    .filter(image => /profile-[a-z]*photo/.test(image.src) && image.width >= 100)
+                    .sort((a, b) => b.width - a.width);
+                if (drawn.length) return {url: drawn[0].src, seen: []};
+                const seen = images.map(image => {
+                    const name = image.src.split('?')[0].split('/').slice(-3, -1).join('/');
+                    return name + ' @' + Math.round(image.width) + 'px';
+                });
+                return {url: '', seen: seen.slice(0, 12)};
             }"""
         )
+        if isinstance(found, dict):
+            url = found.get("url")
+            if not url and found.get("seen"):
+                logger.info("Profile photo not found; images in main: %s", found["seen"])
+        else:
+            url = found
         if not isinstance(url, str) or not url.startswith("https://"):
             return None
         return url

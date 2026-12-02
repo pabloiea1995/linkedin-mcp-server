@@ -95,3 +95,17 @@ class TestReadProfilePhotoUrl:
         mock_page.evaluate = AsyncMock(return_value="")
 
         assert await _reader(mock_page)._read_profile_photo_url() is None
+
+    async def test_reads_the_url_from_the_page_answer(self, mock_page):
+        url = "https://media.licdn.com/dms/image/v2/X/profile-displayphoto-crop_800_800/0/1"
+        mock_page.evaluate = AsyncMock(return_value={"url": url, "seen": []})
+
+        assert await _reader(mock_page)._read_profile_photo_url() == url
+
+    async def test_logs_the_images_seen_when_no_photo_is_found(self, mock_page, caplog):
+        seen = ["profile-displayphoto-shrink_100_100/0 @24px"]
+        mock_page.evaluate = AsyncMock(return_value={"url": "", "seen": seen})
+
+        with caplog.at_level("INFO"):
+            assert await _reader(mock_page)._read_profile_photo_url() is None
+        assert "shrink_100_100" in caplog.text
