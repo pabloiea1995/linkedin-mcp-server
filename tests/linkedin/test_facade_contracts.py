@@ -471,6 +471,7 @@ async def test_facade_send_message_forwards_every_argument(mock_page):
             "Message text",
             confirm_send=False,
             profile_urn="ACoAAB",
+            attachments=["/tmp/propuesta.pdf"],
         )
 
     assert result is expected
@@ -479,6 +480,7 @@ async def test_facade_send_message_forwards_every_argument(mock_page):
         "Message text",
         confirm_send=False,
         profile_urn="ACoAAB",
+        attachments=["/tmp/propuesta.pdf"],
     )
 
 

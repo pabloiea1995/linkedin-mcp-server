@@ -86,7 +86,7 @@
       },
       "reply_to_conversation": {
         "coroutine": true,
-        "signature": "(self, thread_id: 'str', message: 'str', *, confirm_send: 'bool') -> 'dict[str, Any]'"
+        "signature": "(self, thread_id: 'str', message: 'str', *, confirm_send: 'bool', attachments: 'list[str] | None' = None) -> 'dict[str, Any]'"
       },
       "search_companies": {
         "coroutine": true,
@@ -110,7 +110,7 @@
       },
       "send_message": {
         "coroutine": true,
-        "signature": "(self, linkedin_username: 'str', message: 'str', *, confirm_send: 'bool', profile_urn: 'str | None' = None) -> 'dict[str, Any]'"
+        "signature": "(self, linkedin_username: 'str', message: 'str', *, confirm_send: 'bool', profile_urn: 'str | None' = None, attachments: 'list[str] | None' = None) -> 'dict[str, Any]'"
       }
     },
     "tool_methods": [
@@ -598,6 +598,21 @@
         "input": {
           "additionalProperties": false,
           "properties": {
+            "attachments": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Optional absolute file paths sent with the reply, as\nfor send_message."
+            },
             "confirm_send": {
               "description": "Must be True to send. False is a dry run that verifies\nthe thread and composer, types nothing, and says who the reply\nwould go to.",
               "type": "boolean"
@@ -895,6 +910,21 @@
         "input": {
           "additionalProperties": false,
           "properties": {
+            "attachments": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Optional absolute paths of files on the machine running\nthis server, sent with the message (at most 10, 20 MB each;\nimages, PDF, Office documents, .txt, .eml, .mov and .mp4). They\nare uploaded into the verified composer before the text, each\nmust show as attached under its own name, and any problem\nremoves them again before anything is sent. With\nconfirm_send False they are uploaded and removed again, which\nchecks them without sending."
+            },
             "confirm_send": {
               "description": "Must be True to send the message",
               "type": "boolean"

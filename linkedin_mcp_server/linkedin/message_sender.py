@@ -32,6 +32,8 @@ from linkedin_mcp_server.linkedin.identifiers import (
 from linkedin_mcp_server.linkedin.navigation import PageNavigator
 from linkedin_mcp_server.linkedin.session import PageSession
 
+import linkedin_mcp_server.linkedin.message_attachments as attachments_mod
+
 logger = logging.getLogger(__name__)
 
 _MESSAGING_COMPOSE_SELECTOR = '[role="textbox"][contenteditable="true"]'
@@ -1984,6 +1986,7 @@ class MessageSender:
         *,
         confirm_send: bool,
         profile_urn: str | None = None,
+        attachments: list[str] | None = None,
     ) -> dict[str, Any]:
         """Compose and send a new message with explicit confirmation gating.
 
@@ -2004,6 +2007,14 @@ class MessageSender:
         refusal = contracts.refuse_an_invalid_message(linkedin_username, message)
         if refusal is not None:
             return refusal
+        attachment_problem = attachments_mod.invalid_attachments_reason(attachments)
+        if attachment_problem is not None:
+            return contracts.message_action_result(
+                person_profile_url(normalize_person_identifier(linkedin_username), "/"),
+                "invalid_attachment",
+                attachment_problem,
+            )
+        attachments = list(attachments or [])
         # Every later step writes, compares and cleans up this one text, so
         # the editor holds what LinkedIn will send and the confirmation looks
         # for the same lines.
@@ -2125,6 +2136,14 @@ class MessageSender:
             return _enter_to_send_result(self._page.url)
 
         if not confirm_send:
+            if attachments:
+                return await self._dry_run_attachments(
+                    attachments,
+                    target=target,
+                    expected_route=expected_route,
+                    respond=contracts.message_action_result,
+                    ready_message="Set confirm_send=true to send the message.",
+                )
             return contracts.message_action_result(
                 self._page.url,
                 "confirmation_required",
@@ -2137,6 +2156,7 @@ class MessageSender:
             target=target,
             expected_route=expected_route,
             budget_deadline=budget_deadline,
+            attachments=attachments,
         )
 
     async def _submit_to_verified_composer(
@@ -2147,6 +2167,7 @@ class MessageSender:
         expected_route: str,
         budget_deadline: float = math.inf,
         respond: Callable[..., dict[str, Any]] | None = None,
+        attachments: list[str] | None = None,
     ) -> dict[str, Any]:
         """Type into the verified composer, submit once and confirm the send.
 
@@ -2206,7 +2227,30 @@ class MessageSender:
                     "The verified message composer changed before text entry.",
                 )
 
+            attached_here = False
             try:
+                # A send without attachments keeps its exact page program. Each
+                # call opens the composer on a fresh navigation, which LinkedIn
+                # renders with an empty attachment list.
+                if attachments and await attachments_mod.attachment_previews(owner):
+                    # Files already in the composer would leave with the message.
+                    return respond(
+                        self._page.url,
+                        "composer_occupied",
+                        "The composer already holds attachments that would be sent "
+                        "along with the message. They were left untouched.",
+                    )
+                if attachments:
+                    attached_here = True
+                    problem = await attachments_mod.attach_files(owner, attachments)
+                    if not _route_is_safe(self._page.url, target):
+                        return respond(
+                            self._page.url,
+                            "recipient_resolution_failed",
+                            "The messaging URL changed while attaching files.",
+                        )
+                    if problem is not None:
+                        return respond(self._page.url, "attachment_failed", problem)
                 write_result = await self._write_verified_message(
                     message,
                     target=target,
@@ -2356,6 +2400,8 @@ class MessageSender:
             finally:
                 try:
                     if not may_have_submitted:
+                        if attached_here:
+                            await attachments_mod.remove_attachments(owner)
                         await self._cleanup_owned_message(message, owner)
                 finally:
                     await self._dispose_message_owner(owner)
@@ -2388,6 +2434,56 @@ class MessageSender:
                 logger.warning(contracts.SEND_INTERRUPTED_WARNING)
             raise
 
+    async def _dry_run_attachments(
+        self,
+        attachments: list[str],
+        *,
+        target: _MessageTarget,
+        expected_route: str,
+        respond: Callable[..., dict[str, Any]],
+        ready_message: str,
+    ) -> dict[str, Any]:
+        """Attach the files to the verified composer, check them and take them away.
+
+        Types nothing and never touches the submit button, so the dry run
+        proves the uploads work for this recipient without sending anything.
+        """
+        owner = await self._resolve_message_owner(target, expected_route=expected_route)
+        if owner is None:
+            return respond(
+                self._page.url,
+                "recipient_resolution_failed",
+                "The verified message composer changed before attaching files.",
+            )
+        try:
+            if await attachments_mod.attachment_previews(owner):
+                return respond(
+                    self._page.url,
+                    "composer_occupied",
+                    "The composer already holds attachments. They were left untouched.",
+                )
+            try:
+                problem = await attachments_mod.attach_files(owner, attachments)
+            finally:
+                removed = await attachments_mod.remove_attachments(owner)
+            if problem is not None:
+                return respond(self._page.url, "attachment_failed", problem)
+            if not removed:
+                return respond(
+                    self._page.url,
+                    "attachment_failed",
+                    "The attachments uploaded but could not be removed from the "
+                    "composer again. Check it before sending anything else.",
+                )
+            return respond(
+                self._page.url,
+                "confirmation_required",
+                ready_message + " The attachments uploaded and were removed again.",
+                recipient_selected=True,
+            )
+        finally:
+            await self._dispose_message_owner(owner)
+
     async def _read_thread_participant(self) -> str | None:
         """Best-effort name from the open thread's title, for the answer only."""
         try:
@@ -2405,6 +2501,7 @@ class MessageSender:
         message: str,
         *,
         confirm_send: bool,
+        attachments: list[str] | None = None,
     ) -> dict[str, Any]:
         """Reply inside one existing thread with explicit confirmation gating.
 
@@ -2419,6 +2516,8 @@ class MessageSender:
         refusal = contracts.refuse_an_invalid_reply(thread_id, message)
         if refusal is not None:
             return refusal
+        attachment_problem = attachments_mod.invalid_attachments_reason(attachments)
+        attachments = list(attachments or [])
         # The text LinkedIn will send, as send_message types and confirms it.
         message = contracts.normalize_message_text(message)
         target = _thread_target(thread_id)
@@ -2431,6 +2530,8 @@ class MessageSender:
             )
 
         respond = respond_for(None)
+        if attachment_problem is not None:
+            return respond(target.thread_url, "invalid_attachment", attachment_problem)
         # Read while the whole call is still ahead, as send_message does.
         budget_deadline = _send_budget_deadline()
         await self._navigator._navigate_to_page(target.thread_url)
@@ -2485,6 +2586,18 @@ class MessageSender:
             return _enter_to_send_result(self._page.url, respond)
 
         if not confirm_send:
+            if attachments:
+                return await self._dry_run_attachments(
+                    attachments,
+                    target=target,
+                    expected_route=expected_route,
+                    respond=respond,
+                    ready_message=(
+                        f"Nothing was sent. The message and its attachments would go to "
+                        f"{participant or 'the participant of this thread'} as a reply "
+                        "in this thread; set confirm_send=true to send it."
+                    ),
+                )
             return respond(
                 self._page.url,
                 "confirmation_required",
@@ -2499,4 +2612,5 @@ class MessageSender:
             expected_route=expected_route,
             budget_deadline=budget_deadline,
             respond=respond,
+            attachments=attachments,
         )

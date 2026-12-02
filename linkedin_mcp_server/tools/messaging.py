@@ -270,6 +270,7 @@ def register_messaging_tools(
         confirm_send: bool,
         ctx: Context,
         profile_urn: str | None = None,
+        attachments: list[str] | None = None,
     ) -> dict[str, Any]:
         """
         Compose and send a new message to a LinkedIn user.
@@ -314,6 +315,14 @@ def register_messaging_tools(
                 action. It never bypasses recipient verification. Obtain via
                 get_person_profile. Note: inbox may not always show all messages;
                 use search_conversations as a fallback.
+            attachments: Optional absolute paths of files on the machine running
+                this server, sent with the message (at most 10, 20 MB each;
+                images, PDF, Office documents, .txt, .eml, .mov and .mp4). They
+                are uploaded into the verified composer before the text, each
+                must show as attached under its own name, and any problem
+                removes them again before anything is sent. With
+                confirm_send False they are uploaded and removed again, which
+                checks them without sending.
 
         Returns:
             Dict with url, status, message, recipient_selected, sent, and
@@ -355,6 +364,7 @@ def register_messaging_tools(
             message,
             confirm_send=confirm_send,
             profile_urn=profile_urn,
+            attachments=attachments,
         )
 
         try:
@@ -387,6 +397,7 @@ def register_messaging_tools(
         message: str,
         confirm_send: bool,
         ctx: Context,
+        attachments: list[str] | None = None,
     ) -> dict[str, Any]:
         """
         Reply inside an existing LinkedIn messaging thread, InMail included.
@@ -422,6 +433,8 @@ def register_messaging_tools(
                 the thread and composer, types nothing, and says who the reply
                 would go to.
             ctx: FastMCP context for progress reporting
+            attachments: Optional absolute file paths sent with the reply, as
+                for send_message.
 
         Returns:
             Dict with url, status, message, recipient_selected, sent, retry_safe,
@@ -449,6 +462,7 @@ def register_messaging_tools(
             thread_id,
             message,
             confirm_send=confirm_send,
+            attachments=attachments,
         )
 
         try:

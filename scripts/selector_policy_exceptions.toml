@@ -75,3 +75,31 @@ symbol = "_MESSAGE_COMPOSER_INSPECT_JS"
 text = ".msg-form__send-toggle"
 count = 1
 reason = "enterToSend uses the send-toggle class only when the verified composer has no Send button (#1107)."
+
+[[exception]]
+file = "linkedin_mcp_server/linkedin/message_attachments.py"
+symbol = "_INPUT_SELECTOR"
+text = ".msg-form__attachment-upload-input"
+count = 1
+reason = "LinkedIn's hidden message file inputs carry no label, role or name; the class and the accept list are the only marks, and the lookup runs inside the pinned composer."
+
+[[exception]]
+file = "linkedin_mcp_server/linkedin/message_attachments.py"
+symbol = "_PREVIEW_STATE_JS"
+text = ".msg-form__attachment-preview"
+count = 1
+reason = "An attached file shows only as this figure inside the pinned composer, with no role or label; its h3 holds the file name that is checked."
+
+[[exception]]
+file = "linkedin_mcp_server/linkedin/message_attachments.py"
+symbol = "_REMOVE_ONE_JS"
+text = ".msg-form__attachment-preview"
+count = 1
+reason = "Same attachment figure as _PREVIEW_STATE_JS, scoped to the pinned composer."
+
+[[exception]]
+file = "linkedin_mcp_server/linkedin/message_attachments.py"
+symbol = "_REMOVE_ONE_JS"
+text = ".msg-attachment-preview__remove-attachment"
+count = 1
+reason = "The remove button has no aria-label of its own (the localized label sits on its icon), so the class is its only locale-independent mark."

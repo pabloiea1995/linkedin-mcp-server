@@ -2102,7 +2102,11 @@ class TestMessagingTools:
         assert result["status"] == "sent"
         assert result["sent"] is True
         mock_extractor.send_message.assert_awaited_once_with(
-            "testuser", "Hello!", confirm_send=True, profile_urn=None
+            "testuser",
+            "Hello!",
+            confirm_send=True,
+            profile_urn=None,
+            attachments=None,
         )
 
     async def test_send_message_description_explains_connection_handoff(self):
@@ -2222,7 +2226,11 @@ class TestMessagingTools:
 
         assert result["status"] == "sent"
         mock_extractor.send_message.assert_awaited_once_with(
-            "testuser", "First\r\nSecond", confirm_send=True, profile_urn=None
+            "testuser",
+            "First\r\nSecond",
+            confirm_send=True,
+            profile_urn=None,
+            attachments=None,
         )
 
     @pytest.mark.parametrize(
@@ -2357,7 +2365,11 @@ class TestMessagingTools:
 
         assert result["status"] == "sent"
         mock_extractor.send_message.assert_awaited_once_with(
-            "testuser", "Hello!", confirm_send=True, profile_urn="ACoAAB1IelEB"
+            "testuser",
+            "Hello!",
+            confirm_send=True,
+            profile_urn="ACoAAB1IelEB",
+            attachments=None,
         )
 
         mock_extractor.send_message.reset_mock()
@@ -2373,6 +2385,7 @@ class TestMessagingTools:
             "Hello!",
             confirm_send=True,
             profile_urn="urn:li:fsd_profile:ACoAAB1IelEB",
+            attachments=None,
         )
 
     async def test_send_message_error(self, mock_context, serve_extractor):
@@ -2434,7 +2447,10 @@ class TestMessagingTools:
 
         assert result == expected
         mock_extractor.reply_to_conversation.assert_awaited_once_with(
-            "2-abc", "Hello!", confirm_send=True
+            "2-abc",
+            "Hello!",
+            confirm_send=True,
+            attachments=None,
         )
 
     async def test_reply_to_conversation_outlives_a_stalled_notification(
