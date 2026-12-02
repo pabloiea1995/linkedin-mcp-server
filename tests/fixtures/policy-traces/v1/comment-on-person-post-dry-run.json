@@ -1,0 +1,120 @@
+{
+  "call": {
+    "arguments": {
+      "comment": "A great read.",
+      "confirm_send": false,
+      "linkedin_username": "ada-lovelace",
+      "post_excerpt": "Notes on the Analytical Engine"
+    },
+    "method": "comment_on_person_post"
+  },
+  "events": [
+    {
+      "call": "comment_on_person_post",
+      "callback_id": "callback-1",
+      "event": "framenavigated",
+      "kind": "listener.add"
+    },
+    {
+      "call": "comment_on_person_post",
+      "extra": {
+        "target_url": "https://www.linkedin.com/in/ada-lovelace/recent-activity/shares/",
+        "wait_until": "domcontentloaded"
+      },
+      "kind": "boundary.trace",
+      "label": "extractor-before-goto"
+    },
+    {
+      "call": "comment_on_person_post",
+      "kind": "navigate",
+      "landed_url": "https://www.linkedin.com/in/ada-lovelace/recent-activity/shares/",
+      "requested_url": "https://www.linkedin.com/in/ada-lovelace/recent-activity/shares/",
+      "timeout_ms": 30000,
+      "wait_until": "domcontentloaded"
+    },
+    {
+      "call": "comment_on_person_post",
+      "description": "goto https://www.linkedin.com/in/ada-lovelace/recent-activity/shares/",
+      "kind": "boundary.stabilize",
+      "result": null
+    },
+    {
+      "call": "comment_on_person_post",
+      "extra": {
+        "target_url": "https://www.linkedin.com/in/ada-lovelace/recent-activity/shares/",
+        "wait_until": "domcontentloaded"
+      },
+      "kind": "boundary.trace",
+      "label": "extractor-after-goto"
+    },
+    {
+      "call": "comment_on_person_post",
+      "kind": "boundary.auth_quick",
+      "result": null
+    },
+    {
+      "call": "comment_on_person_post",
+      "callback_id": "callback-1",
+      "event": "framenavigated",
+      "kind": "listener.remove"
+    },
+    {
+      "call": "comment_on_person_post",
+      "kind": "boundary.rate_limit"
+    },
+    {
+      "arg": [
+        "feed post",
+        "publicación en el feed"
+      ],
+      "call": "comment_on_person_post",
+      "kind": "evaluate",
+      "operation": "person_posts_mark",
+      "program_digest": "6ac3dd984322"
+    },
+    {
+      "arg": [
+        "…more",
+        "… more",
+        "…más",
+        "… más",
+        "...more",
+        "... más"
+      ],
+      "call": "comment_on_person_post",
+      "kind": "evaluate",
+      "operation": "person_posts_expand",
+      "program_digest": "383b8888c173"
+    },
+    {
+      "arg": {
+        "index": 0,
+        "labels": [
+          "comment",
+          "comentar"
+        ]
+      },
+      "call": "comment_on_person_post",
+      "kind": "evaluate",
+      "operation": "post_comment_open",
+      "program_digest": "4bfee8c9510a"
+    },
+    {
+      "arg": 0,
+      "call": "comment_on_person_post",
+      "kind": "evaluate",
+      "operation": "post_comment_editor",
+      "program_digest": "edb090aa1870"
+    }
+  ],
+  "result": {
+    "message": "The post and its comment editor were found. Nothing was typed; set confirm_send=true to comment.",
+    "post_found": true,
+    "retry_safe": true,
+    "sent": false,
+    "status": "confirmation_required",
+    "url": "https://www.linkedin.com/in/ada-lovelace/recent-activity/shares/"
+  },
+  "scenario": "comment_on_person_post__dry_run",
+  "schema_version": 1
+}

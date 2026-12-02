@@ -24,6 +24,7 @@ from linkedin_mcp_server.linkedin.jobs import JobReader
 from linkedin_mcp_server.linkedin.message_sender import MessageSender
 from linkedin_mcp_server.linkedin.navigation import PageNavigator
 from linkedin_mcp_server.linkedin.person import PersonReader
+from linkedin_mcp_server.linkedin.post_comments import PersonPostActions
 from linkedin_mcp_server.linkedin.posts import PostSearch
 from linkedin_mcp_server.linkedin.profile_page import ProfilePageReader
 from linkedin_mcp_server.linkedin.session import PageSession
@@ -66,8 +67,28 @@ class LinkedInExtractor:
         job_pages = JobPageReader(session, navigator, content)
         self._jobs = JobReader(navigator, capture, job_pages)
         self._posts = PostSearch(capture)
+        self._post_actions = PersonPostActions(session, navigator)
         self._conversations = ConversationReader(
             session, navigator, content, profile_page
+        )
+
+    async def get_person_posts(
+        self, linkedin_username: str, limit: int = 5
+    ) -> dict[str, Any]:
+        """Read the person's own posts tab as structured posts."""
+        return await self._post_actions.get_person_posts(linkedin_username, limit)
+
+    async def comment_on_person_post(
+        self,
+        linkedin_username: str,
+        post_excerpt: str,
+        comment: str,
+        *,
+        confirm_send: bool,
+    ) -> dict[str, Any]:
+        """Comment on the one post of the person whose text holds the excerpt."""
+        return await self._post_actions.comment_on_person_post(
+            linkedin_username, post_excerpt, comment, confirm_send=confirm_send
         )
 
     async def get_page_text(self) -> str:

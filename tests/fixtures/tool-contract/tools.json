@@ -64,6 +64,55 @@
       "fastmcp": {
         "tags": [
           "actions",
+          "post"
+        ]
+      }
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": true
+    },
+    "description": "Publish a comment on one of a person's posts.\n\nOpens the person's \"Posts\" activity tab, finds the one post whose\ntext contains ``post_excerpt`` (whitespace-insensitive), opens that\npost's own comment editor and, only with confirm_send, types the\ncomment and submits it. It fails closed when no post or more than one\nmatches, when the editor already holds text, or when the submit button\nis missing or ambiguous; typed text is removed on any failure before\nsubmission. This is a public write operation when confirm_send is True.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "comment": {
+          "description": "Comment text, at most 1250 characters. Line breaks are kept; other control characters are refused.",
+          "type": "string"
+        },
+        "confirm_send": {
+          "description": "Must be True to publish. False finds the post and its editor and types nothing.",
+          "type": "boolean"
+        },
+        "linkedin_username": {
+          "description": "LinkedIn username of the post's author; a full profile URL is accepted too",
+          "type": "string"
+        },
+        "post_excerpt": {
+          "description": "At least 20 characters from the post's text, as get_person_posts returned it",
+          "type": "string"
+        }
+      },
+      "required": [
+        "linkedin_username",
+        "post_excerpt",
+        "comment",
+        "confirm_send"
+      ],
+      "type": "object"
+    },
+    "name": "comment_on_person_post",
+    "outputSchema": {
+      "additionalProperties": true,
+      "type": "object"
+    },
+    "title": "Comment On Person Post"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": [
+          "actions",
           "person"
         ]
       }
@@ -550,6 +599,47 @@
       "type": "object"
     },
     "title": "Get My Profile"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": [
+          "person",
+          "post"
+        ]
+      }
+    },
+    "annotations": {
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Read the most recent posts on a person's \"Posts\" activity tab.\n\nEach post comes with its position (``index``), ``author`` as shown,\n``posted`` (LinkedIn's relative stamp, e.g. \"2 sem\") and an\napproximate ``age_days``, its visible ``text`` (expanded where LinkedIn\noffers \"…more\"), and ``own``: whether the block links to the person as\nits author. Reposts of other people's or companies' posts appear too.\nUse the opening of ``text`` as ``post_excerpt`` for\ncomment_on_person_post.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "limit": {
+          "default": 5,
+          "description": "How many posts to return (1-20, default 5).",
+          "maximum": 20,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "linkedin_username": {
+          "description": "LinkedIn username of the person; a full profile URL is accepted too",
+          "type": "string"
+        }
+      },
+      "required": [
+        "linkedin_username"
+      ],
+      "type": "object"
+    },
+    "name": "get_person_posts",
+    "outputSchema": {
+      "additionalProperties": true,
+      "type": "object"
+    },
+    "title": "Get Person Posts"
   },
   {
     "_meta": {

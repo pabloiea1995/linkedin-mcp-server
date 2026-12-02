@@ -674,6 +674,12 @@ def semantic_program_id(program: str) -> str:
     compact = " ".join(program.split())
     checks = (
         ("performance.timeOrigin", "document_origin"),
+        ("setAttribute('data-linkedin-mcp-post'", "person_posts_mark"),
+        ("clicked += 1", "person_posts_expand"),
+        ("arg.labels.includes", "post_comment_open"),
+        ("status: 'ok', text: editors[0].innerText", "post_comment_editor"),
+        ("arg.texts.includes", "post_comment_submit"),
+        ("normalize(node.innerText) === expected", "post_comment_confirmed"),
         ("element.ownerDocument.location.href", "owner_document_address"),
         ("MAX_HEADING_CONTAINERS", "root_content"),
         ("collectPostBoundaries", "feed_post_boundaries"),

@@ -113,3 +113,85 @@ def register_post_tools(
         await ctx.report_progress(progress=100, total=100, message="Complete")
 
         return result
+
+    @mcp.tool(
+        timeout=tool_timeout,
+        title="Get Person Posts",
+        annotations={"readOnlyHint": True, "openWorldHint": True},
+        tags={"post", "person"},
+    )
+    @tool_errors
+    async def get_person_posts(
+        linkedin_username: str,
+        ctx: Context,
+        limit: Annotated[int, Field(ge=1, le=20)] = 5,
+    ) -> dict[str, Any]:
+        """
+        Read the most recent posts on a person's "Posts" activity tab.
+
+        Each post comes with its position (``index``), ``author`` as shown,
+        ``posted`` (LinkedIn's relative stamp, e.g. "2 sem") and an
+        approximate ``age_days``, its visible ``text`` (expanded where LinkedIn
+        offers "…more"), and ``own``: whether the block links to the person as
+        its author. Reposts of other people's or companies' posts appear too.
+        Use the opening of ``text`` as ``post_excerpt`` for
+        comment_on_person_post.
+
+        Args:
+            linkedin_username: LinkedIn username of the person; a full profile URL is accepted too
+            ctx: FastMCP context for progress reporting
+            limit: How many posts to return (1-20, default 5).
+
+        Returns:
+            Dict with url and posts.
+        """
+        extractor = await get_ready_extractor(ctx, tool_name="get_person_posts")
+        logger.info("Reading posts of %s (limit=%d)", linkedin_username, limit)
+        return await extractor.get_person_posts(linkedin_username, limit)
+
+    @mcp.tool(
+        timeout=tool_timeout,
+        title="Comment On Person Post",
+        annotations={"destructiveHint": True, "openWorldHint": True},
+        tags={"post", "actions"},
+    )
+    @tool_errors
+    async def comment_on_person_post(
+        linkedin_username: str,
+        post_excerpt: str,
+        comment: str,
+        confirm_send: bool,
+        ctx: Context,
+    ) -> dict[str, Any]:
+        """
+        Publish a comment on one of a person's posts.
+
+        Opens the person's "Posts" activity tab, finds the one post whose
+        text contains ``post_excerpt`` (whitespace-insensitive), opens that
+        post's own comment editor and, only with confirm_send, types the
+        comment and submits it. It fails closed when no post or more than one
+        matches, when the editor already holds text, or when the submit button
+        is missing or ambiguous; typed text is removed on any failure before
+        submission. This is a public write operation when confirm_send is True.
+
+        Args:
+            linkedin_username: LinkedIn username of the post's author; a full profile URL is accepted too
+            post_excerpt: At least 20 characters from the post's text, as get_person_posts returned it
+            comment: Comment text, at most 1250 characters. Line breaks are kept; other control characters are refused.
+            confirm_send: Must be True to publish. False finds the post and its editor and types nothing.
+            ctx: FastMCP context for progress reporting
+
+        Returns:
+            Dict with url, status, message, post_found, sent and retry_safe.
+            ``sent`` is true only after the comment shows under the post;
+            ``retry_safe`` is false from the moment it was submitted.
+        """
+        extractor = await get_ready_extractor(ctx, tool_name="comment_on_person_post")
+        logger.info(
+            "Commenting on a post of %s (confirm_send=%s)",
+            linkedin_username,
+            confirm_send,
+        )
+        return await extractor.comment_on_person_post(
+            linkedin_username, post_excerpt, comment, confirm_send=confirm_send
+        )

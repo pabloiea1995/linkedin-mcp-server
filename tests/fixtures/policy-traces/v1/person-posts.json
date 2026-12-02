@@ -1,0 +1,103 @@
+{
+  "call": {
+    "arguments": {
+      "limit": 5,
+      "linkedin_username": "ada-lovelace"
+    },
+    "method": "get_person_posts"
+  },
+  "events": [
+    {
+      "call": "get_person_posts",
+      "callback_id": "callback-1",
+      "event": "framenavigated",
+      "kind": "listener.add"
+    },
+    {
+      "call": "get_person_posts",
+      "extra": {
+        "target_url": "https://www.linkedin.com/in/ada-lovelace/recent-activity/shares/",
+        "wait_until": "domcontentloaded"
+      },
+      "kind": "boundary.trace",
+      "label": "extractor-before-goto"
+    },
+    {
+      "call": "get_person_posts",
+      "kind": "navigate",
+      "landed_url": "https://www.linkedin.com/in/ada-lovelace/recent-activity/shares/",
+      "requested_url": "https://www.linkedin.com/in/ada-lovelace/recent-activity/shares/",
+      "timeout_ms": 30000,
+      "wait_until": "domcontentloaded"
+    },
+    {
+      "call": "get_person_posts",
+      "description": "goto https://www.linkedin.com/in/ada-lovelace/recent-activity/shares/",
+      "kind": "boundary.stabilize",
+      "result": null
+    },
+    {
+      "call": "get_person_posts",
+      "extra": {
+        "target_url": "https://www.linkedin.com/in/ada-lovelace/recent-activity/shares/",
+        "wait_until": "domcontentloaded"
+      },
+      "kind": "boundary.trace",
+      "label": "extractor-after-goto"
+    },
+    {
+      "call": "get_person_posts",
+      "kind": "boundary.auth_quick",
+      "result": null
+    },
+    {
+      "call": "get_person_posts",
+      "callback_id": "callback-1",
+      "event": "framenavigated",
+      "kind": "listener.remove"
+    },
+    {
+      "call": "get_person_posts",
+      "kind": "boundary.rate_limit"
+    },
+    {
+      "arg": [
+        "feed post",
+        "publicación en el feed"
+      ],
+      "call": "get_person_posts",
+      "kind": "evaluate",
+      "operation": "person_posts_mark",
+      "program_digest": "6ac3dd984322"
+    },
+    {
+      "arg": [
+        "…more",
+        "… more",
+        "…más",
+        "… más",
+        "...more",
+        "... más"
+      ],
+      "call": "get_person_posts",
+      "kind": "evaluate",
+      "operation": "person_posts_expand",
+      "program_digest": "383b8888c173"
+    }
+  ],
+  "result": {
+    "posts": [
+      {
+        "age_days": 14.0,
+        "author": "Ada Lovelace",
+        "index": 0,
+        "own": true,
+        "posted": "2 sem",
+        "text": "Notes on the Analytical Engine and what it means for computing today."
+      }
+    ],
+    "url": "https://www.linkedin.com/in/ada-lovelace/recent-activity/shares/"
+  },
+  "scenario": "get_person_posts__one_post",
+  "schema_version": 1
+}

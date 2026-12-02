@@ -20,6 +20,10 @@
         "coroutine": true,
         "signature": "(self, text: 'str', *, scope: 'str' = 'main', timeout: 'int' = 5000) -> 'bool'"
       },
+      "comment_on_person_post": {
+        "coroutine": true,
+        "signature": "(self, linkedin_username: 'str', post_excerpt: 'str', comment: 'str', *, confirm_send: 'bool') -> 'dict[str, Any]'"
+      },
       "connect_with_person": {
         "coroutine": true,
         "signature": "(self, username: 'str', *, note: 'str | None' = None) -> 'dict[str, Any]'"
@@ -63,6 +67,10 @@
       "get_page_text": {
         "coroutine": true,
         "signature": "(self) -> 'str'"
+      },
+      "get_person_posts": {
+        "coroutine": true,
+        "signature": "(self, linkedin_username: 'str', limit: 'int' = 5) -> 'dict[str, Any]'"
       },
       "get_saved_jobs": {
         "coroutine": true,
@@ -115,6 +123,7 @@
     },
     "tool_methods": [
       "archive_conversation",
+      "comment_on_person_post",
       "connect_with_person",
       "dismiss_job",
       "extract_feed",
@@ -125,6 +134,7 @@
       "get_inbox",
       "get_job_apply_url",
       "get_my_profile",
+      "get_person_posts",
       "get_saved_jobs",
       "get_sidebar_profiles",
       "read_company",
@@ -162,6 +172,40 @@
         "input": {
           "additionalProperties": false,
           "properties": {},
+          "type": "object"
+        },
+        "output": {
+          "additionalProperties": true,
+          "type": "object"
+        }
+      },
+      "comment_on_person_post": {
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "comment": {
+              "description": "Comment text, at most 1250 characters. Line breaks are kept; other control characters are refused.",
+              "type": "string"
+            },
+            "confirm_send": {
+              "description": "Must be True to publish. False finds the post and its editor and types nothing.",
+              "type": "boolean"
+            },
+            "linkedin_username": {
+              "description": "LinkedIn username of the post's author; a full profile URL is accepted too",
+              "type": "string"
+            },
+            "post_excerpt": {
+              "description": "At least 20 characters from the post's text, as get_person_posts returned it",
+              "type": "string"
+            }
+          },
+          "required": [
+            "linkedin_username",
+            "post_excerpt",
+            "comment",
+            "confirm_send"
+          ],
           "type": "object"
         },
         "output": {
@@ -482,6 +526,32 @@
               "description": "Comma-separated list of extra sections to read.\nThe main profile page is always included.\nAvailable sections: experience, education, interests, honors, volunteering, languages, certifications, skills, projects, contact_info, posts\nExamples: \"experience,education\", \"contact_info\", \"skills,projects\"\nDefault (None) reads only the main profile page."
             }
           },
+          "type": "object"
+        },
+        "output": {
+          "additionalProperties": true,
+          "type": "object"
+        }
+      },
+      "get_person_posts": {
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "default": 5,
+              "description": "How many posts to return (1-20, default 5).",
+              "maximum": 20,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "linkedin_username": {
+              "description": "LinkedIn username of the person; a full profile URL is accepted too",
+              "type": "string"
+            }
+          },
+          "required": [
+            "linkedin_username"
+          ],
           "type": "object"
         },
         "output": {

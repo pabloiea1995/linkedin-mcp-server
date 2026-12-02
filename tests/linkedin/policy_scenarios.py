@@ -1087,6 +1087,55 @@ async def _sidebar_scenario() -> dict[str, Any]:
     )
 
 
+_PERSON_POST = {
+    "index": 0,
+    "text": "Publicación en el feed\nAda Lovelace\n • 1er\nMathematician\n2 sem • \n"
+    "Notes on the Analytical Engine and what it means for computing today.\n…más\n12",
+    "author": "/in/ada-lovelace/",
+}
+
+
+async def _person_posts_scenario() -> dict[str, Any]:
+    recorder = TraceRecorder("get_person_posts__one_post", _COMMON_ALLOWED)
+    clock = FakeClock(recorder)
+    page = _page(recorder)
+    page.script("evaluate:person_posts_mark", [_PERSON_POST])
+    page.script("evaluate:person_posts_expand", 0)
+    extractor = _extractor(page)
+    arguments = {"linkedin_username": "ada-lovelace", "limit": 5}
+    async with boundaries(recorder, clock):
+        with recorder.context("get_person_posts"):
+            result = await extractor.get_person_posts(**arguments)
+    page.assert_clean()
+    return recorder.trace(
+        {"method": "get_person_posts", "arguments": arguments}, result
+    )
+
+
+async def _comment_dry_run_scenario() -> dict[str, Any]:
+    recorder = TraceRecorder("comment_on_person_post__dry_run", _COMMON_ALLOWED)
+    clock = FakeClock(recorder)
+    page = _page(recorder)
+    page.script("evaluate:person_posts_mark", [_PERSON_POST])
+    page.script("evaluate:person_posts_expand", 0)
+    page.script("evaluate:post_comment_open", "clicked")
+    page.script("evaluate:post_comment_editor", {"status": "ok", "text": ""})
+    extractor = _extractor(page)
+    arguments = {
+        "linkedin_username": "ada-lovelace",
+        "post_excerpt": "Notes on the Analytical Engine",
+        "comment": "A great read.",
+        "confirm_send": False,
+    }
+    async with boundaries(recorder, clock):
+        with recorder.context("comment_on_person_post"):
+            result = await extractor.comment_on_person_post(**arguments)
+    page.assert_clean()
+    return recorder.trace(
+        {"method": "comment_on_person_post", "arguments": arguments}, result
+    )
+
+
 async def _conversation_scenario(method: str) -> dict[str, Any]:
     name = f"{method}__baseline"
     recorder = TraceRecorder(name, _COMMON_ALLOWED)
@@ -1260,6 +1309,8 @@ async def _facade_contract_trace() -> dict[str, Any]:
 
 
 TOOL_FACADE_METHODS = {
+    "comment_on_person_post",
+    "get_person_posts",
     "connect_with_person",
     "dismiss_job",
     "extract_feed",
@@ -1365,6 +1416,8 @@ async def build_policy_traces() -> dict[str, dict[str, Any]]:
             "search_companies"
         ),
         "search-posts.json": await _single_capture_facade_scenario("search_posts"),
+        "person-posts.json": await _person_posts_scenario(),
+        "comment-on-person-post-dry-run.json": await _comment_dry_run_scenario(),
         "inbox.json": await _conversation_scenario("get_inbox"),
         "conversation.json": await _conversation_scenario("get_conversation"),
         "search-conversations.json": await _conversation_scenario(
