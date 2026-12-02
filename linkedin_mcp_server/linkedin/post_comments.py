@@ -20,6 +20,7 @@ import logging
 import re
 import time
 import unicodedata
+from urllib.parse import unquote
 from typing import Any
 
 import anyio
@@ -251,7 +252,7 @@ class PersonPostActions:
     ) -> dict[str, Any]:
         username = normalize_person_identifier(linkedin_username)
         url, raw = await self._load_posts(username)
-        own_path = f"/in/{username}/".lower()
+        own_path = f"/in/{unquote(username)}/".lower()
         posts = []
         for item in raw[: max(1, min(limit, 20))]:
             parsed = parse_post_block(item.get("text", ""))
@@ -259,7 +260,7 @@ class PersonPostActions:
                 {
                     "index": item["index"],
                     **parsed,
-                    "own": (item.get("author") or "").lower().startswith(own_path),
+                    "own": own_path in unquote(item.get("author") or "").lower(),
                     "text": parsed["text"][:3000],
                 }
             )
