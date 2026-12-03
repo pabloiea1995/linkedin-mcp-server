@@ -168,12 +168,28 @@ def relative_age_days(label: str) -> float | None:
     return None
 
 
+# "Ana ha compartido esto" / "Ana reposted this": a plain repost, with no words of the person's own. A repost
+# with a quote has no such header: the person is the author and their text comes first.
+_REPOST_HEADER = re.compile(
+    r"\b(?:ha|han)\s+(?:compartido|republicado|difundido|vuelto a publicar|reenviado)\s+esto\b"
+    r"|\b(?:reposted|shared|reshared)\s+this\b",
+    re.IGNORECASE,
+)
+
+
 def parse_post_block(text: str) -> dict[str, Any]:
-    """Author, relative date and body of one rendered post block."""
+    """Author, relative date and body of one rendered post block.
+
+    ``repost`` is True for a plain repost: the header names the person but the post (and its text) is someone else's.
+    """
     lines = [line.strip() for line in (text or "").splitlines()]
     lines = [line for line in lines if line and line != "​"]
     if lines and lines[0].lower() in _POST_HEADINGS:
         lines = lines[1:]
+    repost = bool(lines) and any(_REPOST_HEADER.search(line) for line in lines[:2])
+    if repost:
+        index = next(i for i, line in enumerate(lines[:2]) if _REPOST_HEADER.search(line))
+        lines = lines[index + 1 :]
     author = lines[0] if lines else None
     time_index = next(
         (
@@ -206,6 +222,7 @@ def parse_post_block(text: str) -> dict[str, Any]:
         body.append(line)
     return {
         "author": author,
+        "repost": repost,
         "posted": stamp,
         "age_days": relative_age_days(stamp) if stamp else None,
         "text": "\n".join(body).strip(),
@@ -260,7 +277,9 @@ class PersonPostActions:
                 {
                     "index": item["index"],
                     **parsed,
-                    "own": own_path in unquote(item.get("author") or "").lower(),
+                    # A plain repost links to the person in its header, but the post is not theirs.
+                    "own": not parsed["repost"]
+                    and own_path in unquote(item.get("author") or "").lower(),
                     "text": parsed["text"][:3000],
                 }
             )

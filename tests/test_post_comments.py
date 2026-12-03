@@ -33,6 +33,24 @@ def test_post_block_keeps_body_and_drops_chrome():
     )
 
 
+def test_plain_repost_is_flagged_and_keeps_the_original_author():
+    parsed = parse_post_block(
+        "Publicación en el feed\nAngel Viñas han compartido esto\nIPF · Foamledge\n1 semana • \n"
+        "A phone is less than 1 cm thick.\n… más\n53\nComentar"
+    )
+    assert parsed["repost"] is True
+    assert parsed["author"] == "IPF · Foamledge"
+    assert parsed["age_days"] == 7
+    assert parsed["text"] == "A phone is less than 1 cm thick."
+    assert parse_post_block("Feed post\nAna Ruiz reposted this\nAcme\n3d • \nHello")["repost"] is True
+
+
+def test_own_post_is_not_a_repost():
+    parsed = parse_post_block("Publicación en el feed\nAna Ruiz\n • 2º\nCEO\n3 d • \nHe compartido esto con mi equipo.")
+    assert parsed["repost"] is False
+    assert parsed["author"] == "Ana Ruiz"
+
+
 def test_comment_validation():
     assert invalid_comment_reason("  ") is not None
     assert invalid_comment_reason("x" * (MAX_COMMENT_CHARS + 1)) is not None
