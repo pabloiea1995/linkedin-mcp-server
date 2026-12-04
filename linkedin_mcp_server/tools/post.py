@@ -133,7 +133,9 @@ def register_post_tools(
         ``posted`` (LinkedIn's relative stamp, e.g. "2 sem") and an
         approximate ``age_days``, its visible ``text`` (expanded where LinkedIn
         offers "…more"), and ``own``: whether the block links to the person as
-        its author. Reposts of other people's or companies' posts appear too.
+        its author (False for a plain repost, flagged ``repost``), and ``url``:
+        the post's own page when its URN is on the page, else None.
+        Reposts of other people's or companies' posts appear too.
         Use the opening of ``text`` as ``post_excerpt`` for
         comment_on_person_post.
 

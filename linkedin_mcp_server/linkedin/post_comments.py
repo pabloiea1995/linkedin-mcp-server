@@ -47,6 +47,31 @@ _MARK_POSTS_JS = r"""(headings) => {
         old.removeAttribute('data-linkedin-mcp-post');
     }
     const isHeading = h => headings.includes((h.textContent || '').trim().toLowerCase());
+    const URN = /urn:li:(?:activity|share|ugcPost):\d+/;
+    // The post's own URN: on the block or just above it, else on a node or link inside it, else anywhere in its markup.
+    const postUrn = box => {
+        const read = el => {
+            for (const name of ['data-urn', 'data-id', 'data-activity-urn']) {
+                const m = (el.getAttribute(name) || '').match(URN);
+                if (m) return m[0];
+            }
+            return null;
+        };
+        for (let el = box, depth = 0; el && el !== document.body && depth < 3; el = el.parentElement, depth++) {
+            const found = read(el);
+            if (found) return found;
+        }
+        for (const el of box.querySelectorAll('[data-urn], [data-id], [data-activity-urn]')) {
+            const found = read(el);
+            if (found) return found;
+        }
+        for (const a of box.querySelectorAll('a[href*="urn:li:"], a[href*="/feed/update/"]')) {
+            const m = decodeURIComponent(a.getAttribute('href') || '').match(URN);
+            if (m) return m[0];
+        }
+        const m = (box.innerHTML || '').match(URN);
+        return m ? m[0] : null;
+    };
     const all = [...document.querySelectorAll('main h2')].filter(isHeading);
     const posts = [];
     all.forEach((heading, index) => {
@@ -61,7 +86,7 @@ _MARK_POSTS_JS = r"""(headings) => {
         box.setAttribute('data-linkedin-mcp-post', String(index));
         const author = [...box.querySelectorAll('a[href*="/in/"]')]
             .map(a => (a.getAttribute('href') || '').split('?')[0])[0] || null;
-        posts.push({index, text: box.innerText || '', author});
+        posts.push({index, text: box.innerText || '', author, urn: postUrn(box)});
     });
     return posts;
 }"""
@@ -281,6 +306,11 @@ class PersonPostActions:
                     "own": not parsed["repost"]
                     and own_path in unquote(item.get("author") or "").lower(),
                     "text": parsed["text"][:3000],
+                    "url": (
+                        f"https://www.linkedin.com/feed/update/{item['urn']}/"
+                        if item.get("urn")
+                        else None
+                    ),
                 }
             )
         return {"url": url, "posts": posts}
